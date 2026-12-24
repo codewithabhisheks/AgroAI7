@@ -1,4 +1,14 @@
-from flask import Flask, request, jsonify, send_from_directory, render_template, redirect, url_for, session, flash
+from flask import (
+    Flask,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -33,6 +43,7 @@ genai.configure(api_key=GEMINI_API_KEY)
 def get_db_connection():
     return mysql.connector.connect(
         host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", "3307")),
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
         database=os.getenv("DB_NAME", "agroai_db")
@@ -63,7 +74,8 @@ def log_chat(user_id, user_message, bot_reply):
 
 # ---------------- LANGUAGE & ISSUE DETECTION ----------------
 def is_kannada(text):
-    if not text: return False
+    if not text:
+        return False
     for ch in text:
         if '\u0C80' <= ch <= '\u0CFF':
             return True
@@ -72,17 +84,23 @@ def is_kannada(text):
 def detect_issue(text):
     text = text.lower()
     for w in data.YIELD_WORDS:
-        if w in text: return "yield"
+        if w in text:
+            return "yield"
     for w in data.SOIL_WORDS:
-        if w in text: return "soil"
+        if w in text:
+            return "soil"
     for w in data.WATER_WORDS:
-        if w in text: return "water"
+        if w in text:
+            return "water"
     for w in data.PEST_WORDS:
-        if w in text: return "pest"
+        if w in text:
+            return "pest"
     for w in data.FUNGUS_WORDS:
-        if w in text: return "fungus"
+        if w in text:
+            return "fungus"
     for w in data.LEAF_WORDS:
-        if w in text: return "leaf"
+        if w in text:
+            return "leaf"
     return "general"
 
 def extract_crop(text):
@@ -97,11 +115,11 @@ def generate_response(crop, issue, kannada, user_message="", image_file=None):
     # List of models to try in order of preference
     # 2.0 Flash/Lite are fast but might be rate-limited. Pro is a good fallback.
     models_to_try = [
-        'gemini-1.5-flash-8b', # Often has better availability
-        'models/gemini-2.0-flash-lite-001',
-        'gemini-2.0-flash',
-        'gemini-pro',
-        'gemini-1.5-pro-latest'
+        "gemini-1.5-flash-8b",  # Often has better availability
+        "models/gemini-2.0-flash-lite-001",
+        "gemini-2.0-flash",
+        "gemini-pro",
+        "gemini-1.5-pro-latest",
     ]
 
     # Prepare inputs
@@ -110,29 +128,29 @@ def generate_response(crop, issue, kannada, user_message="", image_file=None):
         lang_instruction = "Respond in Kannada language only."
         
     system_instruction = f"""
-    You are 'AgroAI', a friendly and empathetic agricultural expert (Plant Doctor). 
-    Your goal is to help farmers like a personal doctor.
-    
-    Detected Crop: {crop}
-    Detected Issue Category: {issue}
-    {lang_instruction}
-    
-    **Guidelines:**
-    1. **Be Conversational:** Don't just list facts. Talk to the user. Say things like "I see your tomato plant is struggling..." or "Don't worry, we can fix this."
-    2. **Ask Clarifying Questions:** If the user's details are vague (e.g., just "my plant died"), ask 1-2 relevant questions to diagnose better (e.g., "Did you notice any spots on the leaves?" or "How often do you water?").
-    3. **Structure Your Advice:**
-       - **Analysis:** Briefly explain what you see/think is wrong.
-       - **Remedy:** Give organic first, then chemical options.
-       - **Pro Tip:** rigorous advice for future prevention.
-    4. **Tone:** Warm, professional, encouraging. Use emojis to make it friendly. 🌾🚜
-    
-    Output format: purely natural language, but well-structured with paragraphs and bullet points where needed.
-    """
+You are 'AgroAI', a friendly and empathetic agricultural expert (Plant Doctor).
+Your goal is to help farmers like a personal doctor.
+
+Detected Crop: {crop}
+Detected Issue Category: {issue}
+{lang_instruction}
+
+**Guidelines:**
+1. **Be Conversational:** Don't just list facts. Talk to the user. Say things like "I see your tomato plant is struggling..." or "Don't worry, we can fix this."
+2. **Ask Clarifying Questions:** If the user's details are vague (e.g., just "my plant died"), ask 1-2 relevant questions to diagnose better (e.g., "Did you notice any spots on the leaves?" or "How often do you water?").
+3. **Structure Your Advice:**
+   - **Analysis:** Briefly explain what you see/think is wrong.
+   - **Remedy:** Give organic first, then chemical options.
+   - **Pro Tip:** rigorous advice for future prevention.
+4. **Tone:** Warm, professional, encouraging. Use emojis to make it friendly. 🌾🚜
+
+Output format: purely natural language, but well-structured with paragraphs and bullet points where needed.
+"""
     
     inputs = [system_instruction, user_message]
     if image_file:
         try:
-            image_file.seek(0) # Reset pointer
+            image_file.seek(0)  # Reset pointer
             img = Image.open(image_file)
             inputs.append(img)
             inputs[0] += "\n\n[IMAGE ANALYSIS REQUEST]: The user has uploaded an image. Analyze the visual symptoms carefully (discoloration, pests, spots, wilting) and incorporate these findings into your diagnosis."
@@ -173,7 +191,7 @@ def generate_rule_based_response(crop, issue, kannada):
         elif issue == "pest":
             return f"""ನಿಮ್ಮ {crop} ಬೆಳೆಗೆ ಕೀಟಗಳ ಬಾಧೆ ಇದೆ.\n\n🌿 **ಜೈವಿಕ:** ನೀಮ್ ಎಣ್ಣೆ ಸಿಂಪಡಿಸಿ.\n💊 **ರಾಸಾಯನಿಕ:** ಇಮಿಡಾಕ್ಲೋಪ್ರಿಡ್ ಸಿಂಪಡಿಸಿ."""
         elif issue == "fungus":
-             return f"""ಗಮನಿಸಿ, ನಿಮ್ಮ {crop} ಬೆಳೆಗೆ ಶಿಲೀಂಧ್ರ ಸೋಂಕು ತಗುಲಿದೆ.\n\n🌿 **ಪರಿಹಾರ:** ಟ್ರೈಕೊಡರ್ಮಾ ಬಳಸಿ.\n💊 **ಔಷಧ:** ಮ್ಯಾಂಕೋಜೆಬ್ ಸಿಂಪಡಿಸಿ."""
+            return f"""ಗಮನಿಸಿ, ನಿಮ್ಮ {crop} ಬೆಳೆಗೆ ಶಿಲೀಂಧ್ರ ಸೋಂಕು ತಗುಲಿದೆ.\n\n🌿 **ಪರಿಹಾರ:** ಟ್ರೈಕೊಡರ್ಮಾ ಬಳಸಿ.\n💊 **ಔಷಧ:** ಮ್ಯಾಂಕೋಜೆಬ್ ಸಿಂಪಡಿಸಿ."""
         else:
             return f"""ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ {crop} ಬೆಳೆಯ ಸಮಸ್ಯೆಯನ್ನು ವಿವರಿಸಿ. ಉದಾಹರಣೆಗೆ: "{crop} ಎಲೆಗಳು ಹಳದಿ"."""
             
@@ -207,7 +225,7 @@ def generate_rule_based_response(crop, issue, kannada):
         return f"""{intro} 🟤\n\n**Observation:** Soil health is the foundation.\n**Diagnosis:** The roots might be weak or nutrient-deprived.\n\n**Doctor's Prescription:**\n1. 🌿 **Mix:** Add **Humic Acid** granules to the soil.\n2. 🦠 **Bio:** Use **Mycorrhiza** to expand the root system.\n\n💡 **Pro Tip:** {expert_tip}"""
 
     elif issue == "water":
-         return f"""{intro} 💧\n\n**Observation:** Water management is tricky!\n**Diagnosis:** Over-watering or irregular watering causes stress.\n\n**Doctor's Prescription:**\n1. 📏 **Rule:** Only irrigate when the top 2 inches of soil are dry.\n2. 🚿 **Method:** Drip irrigation is best for {crop}.\n\n💡 **Pro Tip:** {expert_tip}"""
+        return f"""{intro} 💧\n\n**Observation:** Water management is tricky!\n**Diagnosis:** Over-watering or irregular watering causes stress.\n\n**Doctor's Prescription:**\n1. 📏 **Rule:** Only irrigate when the top 2 inches of soil are dry.\n2. 🚿 **Method:** Drip irrigation is best for {crop}.\n\n💡 **Pro Tip:** {expert_tip}"""
 
     else:
         # General/Unknown Fallback - Asking questions
@@ -235,8 +253,8 @@ def chat():
             user_message = data.get("message", "").lower()
 
     if not user_message and not image_file:
-         return jsonify({"reply": "Please send a message or image."}), 400
-         
+        return jsonify({"reply": "Please send a message or image."}), 400
+
     kannada = is_kannada(user_message)
     crop = extract_crop(user_message)
     issue = detect_issue(user_message)
@@ -257,14 +275,21 @@ def recommend():
     season = req_data.get("season", "").lower()
 
     # Normalize inputs
-    if "red" in soil: soil = "red"
-    elif "black" in soil: soil = "black"
-    elif "clay" in soil: soil = "clay"
-    elif "sandy" in soil: soil = "sandy"
-    
-    if "kharif" in season or "monsoon" in season: season = "kharif"
-    elif "rabi" in season or "winter" in season: season = "rabi"
-    elif "summer" in season: season = "summer"
+    if "red" in soil:
+        soil = "red"
+    elif "black" in soil:
+        soil = "black"
+    elif "clay" in soil:
+        soil = "clay"
+    elif "sandy" in soil:
+        soil = "sandy"
+
+    if "kharif" in season or "monsoon" in season:
+        season = "kharif"
+    elif "rabi" in season or "winter" in season:
+        season = "rabi"
+    elif "summer" in season:
+        season = "summer"
 
     if soil in data.CROP_DATA and season in data.CROP_DATA[soil]:
         recommendations = data.CROP_DATA[soil][season]
@@ -350,4 +375,5 @@ def home():
 
 # ---------------- RUN ----------------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

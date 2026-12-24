@@ -1,0 +1,8 @@
+Flask
+flask-cors
+mysql-connector-python
+python-dotenv
+google-generativeai
+Pillow
+gunicorn
+Werkzeug
