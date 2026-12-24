@@ -48,7 +48,6 @@ def get_db_connection():
         password=os.getenv("DB_PASSWORD", ""),
         database=os.getenv("DB_NAME", "agroai_db")
     )
-
 # ---------------- LOG HELPERS ----------------
 def log_chat(user_id, user_message, bot_reply):
     try:
